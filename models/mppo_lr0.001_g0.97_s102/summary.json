@@ -1,0 +1,5 @@
+{
+  "run": "runs\\final\\mppo_lr0.001_g0.97_s102",
+  "best_val_saving_pct": 12.146852381656894,
+  "minutes": 9.9
+}

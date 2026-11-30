@@ -2,8 +2,9 @@
 
 One step = one hour. At the start of hour t the agent picks a battery power set-point
 a in [-1, 1] (positive = charge, negative = discharge, scaled by p_max). The hour's load and PV
-are then revealed, the grid import/export follows from energy balance, and the reward is the
-negative electricity cost.
+are then revealed, the grid import/export follows from energy balance, and the reward is the money
+saved in that hour compared with the same home without a battery (reward_mode "savings"; "cost" = minus
+the bill), plus the potential-based value of the change in stored energy (see EnvConfig).
 
 What the agent can observe (nothing from the future):
   calendar (hour, day of year, weekend), battery SoC, tariff price now and for the next 5 hours
@@ -50,6 +51,10 @@ class EnvConfig:
     # EXACTLY to the money saved (the evaluation metric). g < 1 would be policy-invariant only for the discounted
     # problem and charges stored energy (1 - g) * Phi every hour; with g = 0.99 that is ~37 won/kWh per day, the size
     # of the arbitrage margin, and pilots learned to empty the battery at a loss (documented in the report).
+    # Trade-off of g = 1: the agent itself discounts with gamma < 1, so in ITS discounted return the shaping terms
+    # no longer telescope and leave a bonus of (1 - gamma) * Phi(s') per hour for stored energy (gamma 0.99:
+    # ~1.5 won per kWh per hour, ~37 won/kWh per day). This slightly favours keeping the battery charged and shrinks
+    # as gamma -> 1. Evaluation always uses the real money, so the reported numbers are not affected.
     reward_shaping: str = "none"
     shaping_gamma: float = 1.0
     # Value of one kWh STORED in the battery (used by the terminal credit and the shaping potential):
@@ -58,6 +63,14 @@ class EnvConfig:
     #                  the cheapest hour and just holding the energy earns exactly nothing
     stored_energy_value: str = "mean"
     use_forecast: bool = False
+    # Environment v2: "zero-export" inverter mode. The hybrid inverter measures the home's load in real time
+    # (CT clamp) and never lets the battery discharge more than the home's current net load, so battery energy
+    # is never pushed into the grid (it would earn export_price = 0). This is a property of the hardware, not
+    # information given to the agent: the agent still only observes the previous hour. v1 (False) let the
+    # battery export; the v1 diagnosis showed agents then avoided discharging before noon (risk of giving
+    # energy away) and kept the battery full, so it could not store PV surplus. The LP oracle and all
+    # baselines use the same physics.
+    zero_export: bool = False
     load_scale_kw: float = 5.0
     pv_scale_kw: float = 5.0
 
@@ -169,6 +182,8 @@ class EnergyEnv(gym.Env):
             p_batt = p_ac            # AC-side power drawn by the battery (> 0)
         else:           # discharge: the cells give up p/eta to deliver p kW on the AC side
             p_ac = min(-p_req, (self.soc - self.soc_lo) * c.eta_discharge / DT)
+            if c.zero_export:   # inverter caps discharge at the home's current net load (measured, not observed)
+                p_ac = min(p_ac, max(h.load[t] - h.pv[t], 0.0))
             self.soc -= p_ac / c.eta_discharge * DT
             p_batt = -p_ac           # AC-side power delivered by the battery (< 0)
 

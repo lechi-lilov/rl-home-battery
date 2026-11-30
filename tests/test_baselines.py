@@ -4,7 +4,7 @@ import dataclasses
 import numpy as np
 import pytest
 
-from baselines import DoNothing, LPOracle, MPCForecast, MPCPersistence, RuleBased, SelfConsumption, SelfConsumptionCausal
+from baselines import DoNothing, LPOracle, MPCForecast, MPCPerfect, MPCPersistence, RuleBased, SelfConsumption, SelfConsumptionCausal
 from baselines.mpc import forecast_indices, persistence_indices
 from env import EnergyEnv, EnvConfig, Tariff, load_data_config, load_houses
 from env.evaluation import mean_ci95, run_policy
@@ -130,7 +130,9 @@ def test_mpc_first_day_does_not_depend_on_the_future(val_env, horizon, n_days):
             obs, *_ = val_env.step(a)
         return np.array(out)
 
-    original = val_env.house
+    # from the dict, not val_env.house: after a previous run val_env.house can still be the MODIFIED copy (set by
+    # the last reset), and "restoring" that would corrupt the shared fixture for every later test
+    original = val_env.houses[HOUSE]
     t0 = original.segments[5][0]
     before = first_day_actions()
     load, pv = original.load.copy(), original.pv.copy()
@@ -147,3 +149,42 @@ def test_mpc_first_day_does_not_depend_on_the_future(val_env, horizon, n_days):
 def test_mpc_never_beats_the_oracle(val_env):
     costs = {p.name: run_policy(val_env, p)["total_cost"] for p in (MPCForecast(48, 7), LPOracle())}
     assert costs["lp_oracle"] <= costs["mpc"] + 1e-6
+
+
+def test_lp_matches_env_without_zero_export_v1(tariff):
+    """The v1 physics (battery may export) must still agree between LP and environment."""
+    houses = load_houses([HOUSE], "val", tariff)
+    env = EnergyEnv(houses, tariff, EnvConfig.from_yaml(zero_export=False), mode="eval", house_id=HOUSE)
+    lp = LPOracle()
+    assert run_policy(env, lp)["total_cost"] == pytest.approx(sum(lp.objectives), rel=1e-4)
+
+
+def test_zero_export_never_lowers_the_oracle_cost_bound(tariff):
+    """v2 removes options, so the v2 oracle can only be equal or more expensive than the v1 oracle."""
+    houses = load_houses([HOUSE], "val", tariff)
+    v1 = run_policy(EnergyEnv(houses, tariff, EnvConfig.from_yaml(zero_export=False), mode="eval", house_id=HOUSE), LPOracle())
+    v2 = run_policy(EnergyEnv(houses, tariff, EnvConfig.from_yaml(zero_export=True), mode="eval", house_id=HOUSE), LPOracle())
+    # tolerance: the LP's tiny tie-breaking throughput cost (EPS) can move either optimum by a few hundredths of a won
+    assert v2["total_cost"] >= v1["total_cost"] * (1 - 1e-6)
+
+
+def test_mpc_perfect_forecast_diagnostic(val_env):
+    """MPCPerfect (diagnostic): planning over the whole 7-day episode it IS the oracle; with 48 h it can only lose."""
+    lp = run_policy(val_env, LPOracle())["total_cost"]
+    full = run_policy(val_env, MPCPerfect(horizon_hours=7 * 24))["total_cost"]
+    short = run_policy(val_env, MPCPerfect(horizon_hours=48))["total_cost"]
+    assert full == pytest.approx(lp, rel=1e-6)
+    assert short >= lp - 1e-6 * abs(lp)
+
+
+def test_mpc_refactor_reproduces_the_saved_baseline(val_env):
+    """MPCForecast._forecast was split out of _replan: the tuned MPC must give exactly the saved validation cost."""
+    import json
+    from pathlib import Path
+
+    import pandas as pd
+    params = json.loads(Path("results/mpc_params.json").read_text())
+    saved = pd.read_csv("results/baselines.csv")
+    saved = saved[(saved.split == "val") & (saved.policy == "mpc") & (saved.house == HOUSE)].total_cost_won.item()
+    cost = run_policy(val_env, MPCForecast(params["horizon_hours"], params["n_days"]))["total_cost"]
+    assert cost == pytest.approx(saved, rel=1e-9)

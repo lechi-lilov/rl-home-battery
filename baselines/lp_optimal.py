@@ -11,6 +11,7 @@ Variables per hour t (T hours):
 Constraints:
   soc[t+1] = soc[t] + eta_c * pc[t] - pd[t] / eta_d              (battery dynamics)
   g[t] - e[t] = load[t] - pv[t] + pc[t] - pd[t]                  (energy balance)
+  pd[t] <= max(load[t] - pv[t], 0)                 if cfg.zero_export (v2: battery never exports)
 Objective:
   sum price*g - export_price*e + degradation*(pc+pd) - v * soc[T]   (v = value of leftover energy)
 """
@@ -42,6 +43,10 @@ def solve_lp(load, pv, price, cfg, soc0: float, terminal_price: float) -> dict:
     lo, hi = cfg.soc_min_frac * cfg.capacity_kwh, cfg.soc_max_frac * cfg.capacity_kwh
     bounds = ([(0, cfg.p_max_kw)] * (2 * T) + [(0, None)] * (2 * T) + [(lo, hi)] * (T + 1))
     bounds[4 * T] = (soc0, soc0)                     # soc[0] is given
+    if cfg.zero_export:                              # same inverter limit as the environment
+        net0 = np.maximum(np.asarray(load) - np.asarray(pv), 0.0)
+        for t in range(T):
+            bounds[T + t] = (0, min(cfg.p_max_kw, float(net0[t])))
 
     res = linprog(cost, A_eq=A, b_eq=b, bounds=bounds, method="highs")
     if res.status != 0:

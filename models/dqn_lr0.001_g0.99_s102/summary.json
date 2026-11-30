@@ -1,0 +1,5 @@
+{
+  "run": "runs\\final\\dqn_lr0.001_g0.99_s102",
+  "best_val_saving_pct": 13.566209616293838,
+  "minutes": 5.5
+}

@@ -1,0 +1,68 @@
+{
+  "algo": "dqn",
+  "seed": 100,
+  "steps": 500000,
+  "tag": "lr0.001_g0.99",
+  "hyperparameters": {
+    "gamma": 0.99,
+    "learning_rate": 0.001,
+    "buffer_size": 200000,
+    "batch_size": 64,
+    "learning_starts": 5000,
+    "target_update_interval": 2000,
+    "train_freq": 4,
+    "exploration_fraction": 0.2,
+    "exploration_final_eps": 0.05
+  },
+  "policy_kwargs": {
+    "net_arch": [
+      64,
+      64
+    ]
+  },
+  "n_levels": 11,
+  "env_overrides": {},
+  "norm_reward": false,
+  "residual_base": null,
+  "base_warmup_steps": 0,
+  "env_config": {
+    "capacity_kwh": 10.0,
+    "p_max_kw": 5.0,
+    "eta_charge": 0.95,
+    "eta_discharge": 0.95,
+    "soc_min_frac": 0.1,
+    "soc_max_frac": 0.9,
+    "episode_days": 7,
+    "export_price": 0.0,
+    "degradation_cost": 0.0,
+    "reward_scale": 100.0,
+    "reward_mode": "savings",
+    "terminal_value": true,
+    "reward_shaping": "potential",
+    "shaping_gamma": 1.0,
+    "stored_energy_value": "mean",
+    "use_forecast": false,
+    "zero_export": true,
+    "load_scale_kw": 5.0,
+    "pv_scale_kw": 5.0
+  },
+  "train_homes": [
+    280,
+    25,
+    235,
+    113,
+    198,
+    211,
+    184,
+    29,
+    112,
+    53
+  ],
+  "git_commit": "6e7f59a-dirty",
+  "versions": {
+    "python": "3.14.6",
+    "torch": "2.15.0+cpu",
+    "stable_baselines3": "2.9.2",
+    "numpy": "2.5.5"
+  }
+}

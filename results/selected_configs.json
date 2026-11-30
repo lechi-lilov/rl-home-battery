@@ -1,0 +1,22 @@
+{
+  "dqn": {
+    "lr": 0.001,
+    "gamma": 0.99,
+    "mean_best_val_saving_pct": 14.3485
+  },
+  "mppo": {
+    "lr": 0.001,
+    "gamma": 0.97,
+    "mean_best_val_saving_pct": 13.2644
+  },
+  "rsac": {
+    "lr": 0.001,
+    "gamma": 0.99,
+    "mean_best_val_saving_pct": 16.99165
+  },
+  "sac": {
+    "lr": 0.001,
+    "gamma": 0.995,
+    "mean_best_val_saving_pct": 14.5022
+  }
+}

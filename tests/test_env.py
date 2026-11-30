@@ -104,7 +104,8 @@ def test_soc_always_inside_bounds_and_energy_balance(train_houses, tariff):
 
 
 def test_round_trip_efficiency(train_houses, tariff):
-    env = make(train_houses, tariff)
+    # pure battery physics: switch the v2 inverter limit off so the discharge is not capped by the home's load
+    env = make(train_houses, tariff, zero_export=False)
     c = env.cfg
     env.reset(seed=0, options={"init_soc_frac": 0.0})   # battery at its lower bound
     start = env.soc
@@ -307,3 +308,44 @@ def test_replacement_value_makes_buy_and_hold_worth_nothing(train_houses, tariff
         env.step([0.0])
     _, r, *_ = env.step([0.2])            # buy 1 kWh from the grid, store 0.95 kWh
     assert r == pytest.approx(0.0, abs=1e-9)
+
+
+def test_action_mask_removes_only_idle_duplicates(tariff):
+    """At the SoC bounds the masked levels are exactly those that would be clipped to zero power."""
+    from env.wrappers import DiscreteActionWrapper, valid_level_mask
+    houses = load_houses([POOL[0]], "val", tariff)
+    env = DiscreteActionWrapper(EnergyEnv(houses, tariff, EnvConfig(), mode="eval"), 11)
+    env.reset()
+    base = env.unwrapped
+    for soc, charge_ok, discharge_ok in [(base.soc_hi, False, True), (base.soc_lo, True, False),
+                                         ((base.soc_lo + base.soc_hi) / 2, True, True)]:
+        base.soc = soc
+        m = env.action_masks()
+        assert m[env.levels == 0].all()
+        assert m[env.levels > 0].all() == charge_ok and m[env.levels > 0].any() == charge_ok
+        assert m[env.levels < 0].all() == discharge_ok and m[env.levels < 0].any() == discharge_ok
+        # every masked level really is a no-op on the battery
+        for k in np.flatnonzero(~m):
+            base.soc = soc
+            before = base.soc
+            env.step(k)
+            assert abs(base.soc - before) < 1e-9
+        base.soc = soc
+        assert (valid_level_mask(env.levels, base) == m).all()
+
+
+def test_zero_export_battery_never_feeds_the_grid(tariff):
+    """v2 physics: with random actions, discharge never exceeds the current net load,
+    so grid export is never larger than the PV surplus of that hour."""
+    houses = load_houses([POOL[0]], "train", tariff)
+    env = EnergyEnv(houses, tariff, EnvConfig(zero_export=True), mode="train")
+    env.reset(seed=3)
+    rng = np.random.default_rng(3)
+    for _ in range(2000):
+        h, t = env.house, env.t
+        _, _, _, trunc, info = env.step(np.array([rng.uniform(-1, 1)], dtype=np.float32))
+        net0 = h.load[t] - h.pv[t]
+        assert -info["p_batt_kw"] <= max(net0, 0.0) + 1e-9
+        assert info["grid_export_kwh"] <= max(-net0, 0.0) + 1e-9
+        if trunc:
+            env.reset()

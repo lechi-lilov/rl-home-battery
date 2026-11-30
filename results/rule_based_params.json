@@ -1,6 +1,6 @@
 {
-  "soc_target": 0.0,
-  "charge_frac": 0.1,
-  "discharge_frac": 0.1,
+  "soc_target": 0.3,
+  "charge_frac": 1.0,
+  "discharge_frac": 1.0,
   "mid_selfcons": true
 }

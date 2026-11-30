@@ -1,0 +1,5 @@
+{
+  "run": "runs\\final\\rsac_lr0.001_g0.99_s101",
+  "best_val_saving_pct": 16.54535624191623,
+  "minutes": 44.1
+}
