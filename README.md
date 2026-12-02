@@ -218,7 +218,7 @@ The protocol fixed before RL training:
 
 ## Trained models
 
-The 20 final models are in [`models/`](models/) (4.3 MB, one folder per run: `best_model.zip` = the evaluated checkpoint, `config.json` with every setting, `progress.csv` = validation learning curve). Loading follows [`experiments/evaluate_agents.py`](experiments/evaluate_agents.py) (`evaluate_run`):
+The 20 final models are in [`models/`](models/) (4.3 MB, one folder per run: `best_model.zip` = the evaluated checkpoint, `config.json` with every setting, `progress.csv` = validation learning curve). They come with the repository: `git clone`, or *Code → Download ZIP* on GitHub; each file can also be downloaded on its own from its GitHub file page. Loading follows [`experiments/evaluate_agents.py`](experiments/evaluate_agents.py) (`evaluate_run`):
 
 ```python
 from stable_baselines3 import SAC
@@ -240,7 +240,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt   # exact versions; all results were computed on CPU
 
-python -m pytest -q                              # 51 tests (environment, splits, reward, baselines, LP vs. env, residual RL)
+python -m pytest -q                              # 51 tests (environment, splits, reward, baselines, LP vs. env, residual RL); also pass on Google Colab (Python 3.13)
 python -m baselines.evaluate_baselines           # baselines on validation + test (~10 min)
 python -m experiments.run_sweep sweep --workers 7   # 74 tuning runs (~6 h on 7 parallel CPU workers)
 python -m experiments.run_sweep select           # picks the configurations -> results/selected_configs.json
@@ -264,7 +264,7 @@ baselines/      do_nothing, self_consumption (causal + reactive), rule_based, mp
 agents/         train.py (all algorithms, validation checkpointing), residual.py (residual RL + warm-up), policy_adapter.py
 experiments/    run_sweep (sweep / select / final), evaluate_agents, value_of_information, compare_reactive
 configs/        env.yaml, algos.yaml, tariff_jeju.yaml, data.yaml (homes, splits)
-scripts/        download_data, 01_preprocess, collect_artifacts, make_figures
+scripts/        download_data, 00_explore_ausgrid (optional: per-home coverage summary), 01_preprocess, collect_artifacts, make_figures
 tests/          test_env.py, test_baselines.py, test_residual.py
 models/         20 final models (5 seeds x 4 algorithms)
 results/        all tables (CSV/JSON), trajectories, learning curves; results/v1 = first environment version
