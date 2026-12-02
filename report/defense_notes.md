@@ -1,6 +1,6 @@
 # Defense notes — Home battery energy management with RL
 
-Study sheet for the presentation and the Q&A. Every number is from `results/` (same as README and slides); every
+Study sheet for questions about the project (there is no oral presentation; grading is from the slides and GitHub). Every number is from `results/` (same as README and slides); every
 code reference points to the line that does it. If a question is not here, answer from the README section named.
 
 ---

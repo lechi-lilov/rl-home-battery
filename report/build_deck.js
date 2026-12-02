@@ -139,7 +139,8 @@ newSection("Title");
   const s = addSlide("Home Battery Energy Management with Reinforcement Learning",
     "Course project report. Student ID 120260317, Lilov Lechi. Code, models and README: " + REPO, "TITLE_DARK");
   s.addText("Reinforcement Learning course project  ·  final report", { placeholder: "body" });
-  const rows = [["Student ID", "120260317"], ["Name", "Lilov Lechi"], ["GitHub", "github.com/lechi-lilov/rl-home-battery"]];
+  const rows = [["Student ID", "120260317"], ["Name", "Lilov Lechi"], ["GitHub", "github.com/lechi-lilov/rl-home-battery"],
+    ["Team", "1 member (solo project)"]];
   rows.forEach(([k, v], i) => {
     const y = 4.75 + i * 0.5;
     text(s, k, { x: 0.8, y, w: 1.8, h: 0.4 }, { fontSize: 18, color: ICE });
@@ -260,7 +261,7 @@ newSection("3 State, action, reward");
 }
 
 // =========================================================================================================
-newSection("4 RL algorithms and hyper-parameters");
+newSection("4 RL algorithms, hyper-parameters and implementation");
 {
   const s = addSlide("Four RL algorithms, chosen by action type",
     "Why each algorithm is in the comparison. Colours match every results figure.");
@@ -325,6 +326,27 @@ newSection("4 RL algorithms and hyper-parameters");
     "DQN is flat in γ (0.97 – 0.995 within 0.1 pp); SAC becomes unstable at γ 0.998 (seeds 12.6 vs 14.5 %), as expected when γ → 1 (François-Lavet et al., 2015)",
     "lr 1e-3 was best for all four algorithms once 3e-3 had been tried",
   ], { x: M, y: r.y + r.h + 0.3, w: CW, h: 1.9 }, 15);
+}
+{
+  const s = addSlide("Implementation: own environment and pipeline",
+    "How the project is implemented: which parts were written for this project and which come from libraries.");
+  table(s, ["Component", "Code", "How it is implemented"], [
+    ["Data and splits", "scripts/01_preprocess.py, env/data.py", "half-hours → hours; time-based train / validation / test segments per home"],
+    ["Environment", "env/energy_env.py, env/wrappers.py", "Gymnasium API (passes check_env): battery physics, zero-export inverter, savings reward with shaping; 11-level wrapper and action mask"],
+    ["Baselines", "baselines/", "self-consumption, rule (grid search on validation), MPC and LP oracle as linear programs (SciPy HiGHS)"],
+    ["RL training", "agents/train.py", "SAC and DQN (Stable-Baselines3), MaskablePPO (sb3-contrib); validation every 50 k steps, best checkpoint kept"],
+    ["Residual RL", "agents/residual.py", "residual wrapper, zero-initialised actor output, rule warm-up of the replay buffer"],
+    ["Experiments", "experiments/, scripts/", "sweep → select → final seeds; one test evaluation; t and bootstrap CIs, paired tests; figures"],
+  ], { x: M, y: TOP + 0.05, w: CW }, [2.0, 3.6, 6.5], 14);
+  const y = 5.5, w = (CW - 0.3) / 2, h = 1.3;
+  card(s, M, y, w, h);
+  text(s, [{ text: "Written for this project: ", options: { bold: true, color: NAVY } },
+    { text: "environment, data pipeline, all baselines incl. LP and MPC, residual RL and warm-up, masking, evaluation and statistics, 51 tests" }],
+    { x: M + 0.25, y: y + 0.15, w: w - 0.5, h: h - 0.3 }, { fontSize: 14, valign: "middle" });
+  card(s, M + w + 0.3, y, w, h);
+  text(s, [{ text: "From libraries: ", options: { bold: true, color: NAVY } },
+    { text: "RL algorithms (Stable-Baselines3, sb3-contrib, PyTorch), Gymnasium API, LP solver (SciPy HiGHS), pandas, matplotlib" }],
+    { x: M + w + 0.55, y: y + 0.15, w: w - 0.5, h: h - 0.3 }, { fontSize: 14, valign: "middle" });
 }
 
 // =========================================================================================================
