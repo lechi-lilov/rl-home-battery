@@ -16,3 +16,6 @@ papers/
 
 # training runs (large; final models are copied to models/)
 runs/
+
+# node packages for report/build_deck.js
+report/node_modules/

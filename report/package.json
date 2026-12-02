@@ -1,0 +1,14 @@
+{
+  "name": "rl-home-battery-report",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds the slide report rl_home_battery_report.pptx from docs/img and the numbers in results/",
+  "scripts": {
+    "build": "node build_deck.js"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "pptxgenjs": "3.12.0"
+  }
+}

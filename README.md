@@ -8,7 +8,7 @@
 
 A household with rooftop solar panels and a battery pays a **time-of-use (TOU) electricity tariff**. Every hour an RL agent decides how much to charge or discharge the battery so that the yearly electricity bill is as low as possible.
 
-**Course project** — Reinforcement Learning · Student: Lilov Lechi (ID 120260317) · [github.com/lechi-lilov](https://github.com/lechi-lilov)
+**Course project** — Reinforcement Learning · Student: Lilov Lechi (ID 120260317) · [github.com/lechi-lilov](https://github.com/lechi-lilov) · **Report:** [PowerPoint](report/rl_home_battery_report.pptx) / [PDF](report/rl_home_battery_report.pdf)
 
 ![Test-year results](docs/img/test_results.png)
 
@@ -269,6 +269,7 @@ tests/          test_env.py, test_baselines.py, test_residual.py
 models/         20 final models (5 seeds x 4 algorithms)
 results/        all tables (CSV/JSON), trajectories, learning curves; results/v1 = first environment version
 docs/img/       figures
+report/         slide report (.pptx + .pdf), build_deck.js that builds it (npm install && node build_deck.js), defense_notes.md
 data/processed/ hourly.csv.gz (34 homes x 3 years)
 ```
 
